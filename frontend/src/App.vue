@@ -1,120 +1,35 @@
 <template>
-  <div class="app-shell" :class="'theme-' + theme">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark-wrapper">
-          <div class="brand-mark-ring"></div>
-          <div class="brand-mark">AI</div>
-        </div>
-        <div class="brand-text">
-          <h1>{{ t('siteTitle') }}</h1>
-          <p>{{ t('subtitle') }}</p>
-        </div>
-      </div>
-      <div class="topbar-actions">
-        <div class="preference-group">
-          <div class="lang-switch">
-            <button :class="{ active: lang === 'zh' }" @click="switchLang('zh')">中文</button>
-            <span class="lang-sep">|</span>
-            <button :class="{ active: lang === 'en' }" @click="switchLang('en')">EN</button>
-          </div>
-          <button
-            class="theme-toggle"
-            type="button"
-            :aria-label="themeToggleLabel"
-            :title="themeToggleLabel"
-            @click="toggleTheme"
-          >
-            <span>{{ themeToggleIcon }}</span>
-          </button>
-        </div>
-        <div
-          class="update-chip"
-          :class="{ 'update-chip--compact-mobile': lang === 'en' }"
-          :title="countdownFullText"
-          :aria-label="countdownFullText"
+  <div class="app">
+    <header class="top">
+      <a class="name" href="./">{{ t('siteTitle') }}</a>
+      <nav class="top-nav">
+        <button type="button" :aria-expanded="archiveOpen ? 'true' : 'false'" @click="toggleArchive">
+          {{ t('archiveNav') }}
+        </button>
+        <span class="lang">
+          <button type="button" :class="{ active: lang === 'zh' }" @click="switchLang('zh')">中</button>
+          <span aria-hidden="true">/</span>
+          <button type="button" :class="{ active: lang === 'en' }" @click="switchLang('en')">EN</button>
+        </span>
+        <button
+          class="theme-toggle"
+          type="button"
+          :aria-label="themeToggleLabel"
+          :title="themeToggleLabel"
+          @click="toggleTheme"
         >
-          <span class="update-chip-icon">⏱</span>
-          <span class="update-chip-text">{{ countdownText }}</span>
-        </div>
-        <div class="utility-group">
-          <button class="history-button" type="button" @click="openHistoryDrawer">
-            {{ t('historyArchive') }}
-          </button>
-          <a class="gh-link" href="https://github.com/wenbochang888/github-trending-spider" target="_blank" rel="noreferrer" aria-label="GitHub 仓库">
-            <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-          </a>
-        </div>
-      </div>
+          <svg v-if="theme === 'dark'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" /></svg>
+          <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" /></svg>
+        </button>
+        <a :href="githubUrl" target="_blank" rel="noreferrer">GitHub</a>
+      </nav>
     </header>
 
-    <div
-      class="history-drawer-mask"
-      :class="{ open: historyDrawerOpen }"
-      @click="closeHistoryDrawer"
-    >
-      <aside class="history-drawer" @click.stop>
-        <div class="history-drawer-head">
-          <div>
-            <h2>{{ t('historyDrawerTitle') }}</h2>
-            <p>{{ t('historyDrawerDesc') }}</p>
-          </div>
-          <button class="history-drawer-close" type="button" @click="closeHistoryDrawer">×</button>
-        </div>
-
-        <div v-if="historyDatesLoading" class="history-drawer-state">
-          {{ t('historyLoading') }}
-        </div>
-        <div v-else-if="historyDatesError" class="history-drawer-state error">
-          {{ historyDatesError }}
-        </div>
-        <div v-else class="history-date-list">
-          <button
-            v-for="dateInfo in historyDates"
-            :key="dateInfo.date"
-            class="history-date-row"
-            :class="{
-              active: selectedHistoryDate === dateInfo.date,
-              disabled: !dateInfo.has_archive
-            }"
-            type="button"
-            :disabled="!dateInfo.has_archive"
-            @click="selectHistoryDate(dateInfo)"
-          >
-            <strong>{{ formatHistoryDate(dateInfo.date) }}</strong>
-            <span>{{ getHistoryDateSummary(dateInfo) }}</span>
-          </button>
-        </div>
-      </aside>
-    </div>
-
-    <main class="layout">
-      <!--
-        中国昼夜地图入口横幅已停用；样式和中英文文案保留，恢复时取消注释即可。
-      <a
-        class="daylight-banner"
-        href="https://www.gdufe888.top/sun/"
-        target="_blank"
-        rel="noopener noreferrer"
-        :aria-label="t('daylightLinkLabel')"
-      >
-        <svg class="daylight-banner-icon" width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-          <circle cx="24" cy="24" r="23" fill="currentColor" opacity="0.08" />
-          <path d="M24 11a13 13 0 0 0 0 26V11Z" fill="#23485E" />
-          <path d="M24 11a13 13 0 0 1 0 26V11Z" fill="#D9A441" />
-          <path d="M24 5v3m0 32v3M5 24h3m32 0h3M10.5 10.5l2 2m23 23 2 2m0-27-2 2m-23 23-2 2" stroke="#D9A441" stroke-width="2" stroke-linecap="round" />
-        </svg>
-        <div class="daylight-banner-copy">
-          <strong>{{ t('daylightTitle') }}</strong>
-          <span>{{ t('daylightDescription') }}</span>
-        </div>
-        <span class="daylight-banner-action">{{ t('daylightAction') }} <span aria-hidden="true">↗</span></span>
-      </a>
-      -->
-
-      <aside class="source-panel">
+    <div class="frame">
+      <nav ref="toc" class="toc" :aria-label="t('tocLabel')">
+        <p class="toc-label">{{ t('tocLabel') }}</p>
         <!--
-          每日 AI 播客已停用，首页不再展示入口；播客视图和相关逻辑保留，恢复时取消注释即可。
+          每日 AI 播客已停用，首页不再展示入口；播客视图和相关逻辑保留，恢复时取消注释并按新版样式补充即可。
         <button
           class="source-tab"
           :class="{ active: podcastMode }"
@@ -128,32 +43,74 @@
         <button
           v-for="source in sources"
           :key="source.id"
-          class="source-tab"
-          :class="{ active: source.id === activeSourceId }"
           type="button"
+          :class="{ active: source.id === activeSourceId }"
+          :aria-pressed="source.id === activeSourceId ? 'true' : 'false'"
           @click="selectSource(source.id)"
         >
-          <span>{{ getDisplayLabel(source) }}</span>
-          <small>{{ getDisplayCategory(source) }}</small>
+          {{ getDisplayLabel(source) }}
         </button>
-      </aside>
+      </nav>
 
-      <section class="feed-panel">
-        <div class="feed-toolbar">
-          <div>
-            <h2>{{ feedTitle }}</h2>
-            <p v-if="feedSubtitle" class="feed-subtitle">{{ feedSubtitle }}</p>
+      <main class="column">
+        <!--
+          中国昼夜地图入口横幅已停用；中英文文案保留，恢复时取消注释并按新版样式补充即可。
+        <a
+          class="daylight-banner"
+          href="https://www.gdufe888.top/sun/"
+          target="_blank"
+          rel="noopener noreferrer"
+          :aria-label="t('daylightLinkLabel')"
+        >
+          <svg class="daylight-banner-icon" width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <circle cx="24" cy="24" r="23" fill="currentColor" opacity="0.08" />
+            <path d="M24 11a13 13 0 0 0 0 26V11Z" fill="#23485E" />
+            <path d="M24 11a13 13 0 0 1 0 26V11Z" fill="#D9A441" />
+            <path d="M24 5v3m0 32v3M5 24h3m32 0h3M10.5 10.5l2 2m23 23 2 2m0-27-2 2m-23 23-2 2" stroke="#D9A441" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <div class="daylight-banner-copy">
+            <strong>{{ t('daylightTitle') }}</strong>
+            <span>{{ t('daylightDescription') }}</span>
           </div>
-          <button
-            v-if="historyMode"
-            class="back-today-button"
-            type="button"
-            @click="backToToday"
-          >
-            {{ t('backToToday') }}
-          </button>
+          <span class="daylight-banner-action">{{ t('daylightAction') }} <span aria-hidden="true">↗</span></span>
+        </a>
+        -->
+        <div class="dateline">
+          <p class="dateline-text">
+            <span class="dateline-mode">{{ historyMode ? t('modeArchive') : t('modeLatest') }}</span>
+            <span v-if="batchText">{{ batchText }}</span>
+            <span v-if="!historyMode && nextUpdateText">{{ t('nextUpdate') }} {{ nextUpdateText }}</span>
+          </p>
+          <p class="dateline-actions">
+            <button type="button" :aria-expanded="archiveOpen ? 'true' : 'false'" @click="toggleArchive">
+              {{ t('modeArchive') }}<span aria-hidden="true">{{ archiveOpen ? ' ▴' : ' ▾' }}</span>
+            </button>
+            <button v-if="historyMode" type="button" @click="backToToday">{{ t('backToLatest') }}</button>
+          </p>
         </div>
 
+        <div v-if="archiveOpen" class="archive">
+          <p v-if="historyDatesLoading" class="archive-state">{{ t('historyLoading') }}</p>
+          <p v-else-if="historyDatesError" class="archive-state">{{ historyDatesError }}</p>
+          <p v-else-if="historyDates.length === 0" class="archive-state">{{ t('archiveEmpty') }}</p>
+          <template v-else>
+            <button
+              v-for="dateInfo in historyDates"
+              :key="dateInfo.date"
+              class="archive-date"
+              :class="{ active: historyMode && selectedHistoryDate === dateInfo.date }"
+              type="button"
+              :disabled="!dateInfo.has_archive"
+              :title="dateInfo.has_archive ? '' : t('noArchive')"
+              @click="selectHistoryDate(dateInfo)"
+            >
+              {{ formatHistoryDate(dateInfo.date) }}
+            </button>
+          </template>
+        </div>
+
+        <!--
+          每日 AI 播客视图已停用（podcastMode 不会再为 true），模板保留供恢复参考。
         <div v-if="podcastMode" class="podcast-view">
           <div v-if="podcastLoading" class="skeleton-list">
             <div v-for="n in 2" :key="n" class="skeleton-card">
@@ -225,58 +182,64 @@
             </section>
           </div>
         </div>
-        <template v-else>
-          <div v-if="loading" class="skeleton-list">
-            <div v-for="n in 3" :key="n" class="skeleton-card">
-              <div class="skeleton-line title"></div>
-              <div class="skeleton-line body"></div>
-              <div class="skeleton-line body short"></div>
-            </div>
-          </div>
-          <div v-else-if="errorMessage" class="state-box error">{{ errorMessage }}</div>
-          <div v-else-if="items.length === 0" class="state-box">
-            {{ t('noContent') }}
-          </div>
+        -->
+        <header ref="opener" class="opener">
+          <h1>{{ activeSourceLabel }}</h1>
+          <p v-if="activeSourceDesc" class="standfirst">{{ activeSourceDesc }}</p>
+          <p v-if="!loading && !errorMessage && items.length" class="opener-meta">
+            {{ items.length }}{{ t('itemsUnit') }}
+          </p>
+        </header>
 
-          <article
-            v-for="item in items"
-            v-else
-            :key="item.url + item.title"
-            class="feed-item"
-          >
-            <div class="item-main">
-              <a class="item-title" :href="item.url" target="_blank" rel="noreferrer">
-                {{ item.title }}
-              </a>
-              <p class="item-summary">{{ getDisplaySummary(item) }}</p>
-              <div class="item-tags" v-if="getItemTags(item).length">
-                <span
-                  v-for="tag in getItemTags(item)"
-                  :key="tag.label"
-                  class="item-tag"
-                  :class="'item-tag--' + tag.type"
-                >
-                  <span v-if="tag.dotColor" class="lang-dot" :style="{ background: tag.dotColor }"></span>
-                  {{ tag.label }}
-                </span>
-              </div>
+        <p v-if="loading" class="state">{{ t('loadingText') }}</p>
+        <p v-else-if="errorMessage" class="state state-error">{{ errorMessage }}</p>
+        <p v-else-if="items.length === 0" class="state">{{ t('noContent') }}</p>
+        <ol v-else class="entries">
+          <li v-for="(entry, index) in entryViews" :key="entry.key" class="entry">
+            <div class="entry-main">
+              <span class="num">{{ index + 1 }}</span>
+              <h2>
+                <a :href="entry.url" target="_blank" rel="noreferrer">
+                  <template v-if="entry.repo"><span class="owner">{{ entry.owner }}/</span>{{ entry.repo }}</template>
+                  <template v-else>{{ entry.title }}</template>
+                </a>
+              </h2>
+              <p v-if="entry.subtitle" class="orig">{{ entry.subtitle }}</p>
+              <p v-if="entry.lead" class="body">{{ entry.lead }}</p>
+              <ul v-if="entry.quotes.length" class="voices">
+                <li v-for="(quote, quoteIndex) in entry.quotes" :key="quoteIndex">
+                  {{ quote.text }}<cite>— {{ quote.user }}</cite>
+                </li>
+              </ul>
+              <p v-for="(note, noteIndex) in entry.notes" :key="'note-' + noteIndex" class="note">{{ note }}</p>
             </div>
-            <a
-              class="open-link"
-              :href="getOpenUrl(item)"
-              target="_blank"
-              rel="noreferrer"
-            >
-              {{ isDiscussion(item) ? t('viewDiscussion') : t('readOriginal') }}
-            </a>
-          </article>
-        </template>
-      </section>
-    </main>
-    <footer class="site-footer">
-      <button class="footer-easter-egg" type="button" @click="showEmailHint">
-        {{ t('footerEmailEgg') }}
-      </button>
+            <aside class="margin">
+              <span v-for="note in entry.margin" :key="note">{{ note }}</span>
+              <a
+                v-for="link in entry.links"
+                :key="link.label + link.url"
+                :href="link.url"
+                target="_blank"
+                rel="noreferrer"
+              >
+                {{ link.label }} ↗
+              </a>
+            </aside>
+          </li>
+        </ol>
+      </main>
+    </div>
+
+    <footer class="colophon">
+      <div class="colophon-in">
+        <p>{{ t('colophonText') }}</p>
+        <p class="colophon-links">
+          <button type="button" @click="openArchiveFromFooter">{{ t('historyArchive') }}</button>
+          <a :href="rssUrl" target="_blank" rel="noreferrer">{{ t('rssFeed') }}</a>
+          <button type="button" @click="showEmailHint">{{ t('emailDigest') }}</button>
+          <a :href="githubUrl" target="_blank" rel="noreferrer">GitHub</a>
+        </p>
+      </div>
     </footer>
   </div>
 </template>
@@ -293,7 +256,9 @@ const PODCAST_PROGRESS_SAVE_INTERVAL_MS = 2000;
 const PODCAST_PROGRESS_COMPLETION_THRESHOLD_SECONDS = 3;
 const PODCAST_PROGRESS_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const PODCAST_PROGRESS_MAX_EPISODES = 30;
-const MOBILE_LAYOUT_QUERY = '(max-width: 860px)';
+// 与样式里目录改为吸顶横排的断点保持一致。
+const NARROW_LAYOUT_QUERY = '(max-width: 1100px)';
+const GITHUB_URL = 'https://github.com/wenbochang888/github-trending-spider';
 
 function getLocalStorageItem(key) {
   try {
@@ -412,40 +377,46 @@ const I18N = {
   zh: {
     siteTitle: '每日AI前沿信息',
     subtitle: '开源趋势 · 社区热议 · AI 动态',
+    tocLabel: '目录',
+    archiveNav: '归档',
+    modeLatest: '最新',
+    modeArchive: '往期',
+    updatedSuffix: ' 更新',
+    nextUpdate: '下次',
+    backToLatest: '回到最新',
+    historyLoading: '正在载入往期……',
+    historyLoadErr: '载入往期失败：',
+    historyApiErr: '历史接口返回 ',
+    archiveEmpty: '暂无往期',
+    noArchive: '当天没有归档',
+    loadingText: '正在载入……',
+    noContent: '这个来源暂时没有内容。',
+    loadSourceErr: '载入来源失败：',
+    loadContentErr: '载入内容失败：',
+    sourceApiErr: '来源接口返回 ',
+    dataApiErr: '数据接口返回 ',
+    defaultLabel: '最新内容',
+    itemsUnit: ' 条',
+    readOriginal: '阅读原文',
+    viewDiscussion: '查看讨论',
+    hnDiscussion: 'HN 讨论',
+    points: ' 分',
+    comments: ' 评论',
+    replies: ' 回复',
+    gainToday: '今日',
+    gainWeek: '本周',
+    colophonText: '本页每日 07:50、15:50、23:50 更新。内容收集自 GitHub Trending、Linux.do、V2EX、Hacker News、OpenAI、Anthropic、InfoQ 与 TLDR AI，中文摘要由模型撰写，或有出入，请以原文为准。',
+    historyArchive: '历史归档',
+    rssFeed: 'RSS',
+    emailDigest: '邮件接收',
+    emailHint: '请将您的邮箱发送至727987105@qq.com',
+    switchToDark: '切换到深色模式',
+    switchToLight: '切换到浅色模式',
+    // 以下为已停用的昼夜地图横幅、每日播客文案，保留供恢复。
     daylightTitle: '中国昼夜地图',
     daylightDescription: '看日光如何掠过中国，探索二十四节气',
     daylightAction: '探索地图',
     daylightLinkLabel: '探索中国昼夜地图（在新标签页打开）',
-    updateEvery8h: '每 8 小时更新',
-    countdownHour: '时',
-    countdownMin: '分',
-    countdownSec: '秒',
-    countdownSuffix: '后更新',
-    noContent: '当前来源暂无内容',
-    loadSourceErr: '加载来源失败：',
-    loadContentErr: '加载内容失败：',
-    sourceApiErr: '来源接口返回 ',
-    dataApiErr: '数据接口返回 ',
-    historyApiErr: '历史接口返回 ',
-    readOriginal: '阅读原文 →',
-    viewDiscussion: '查看讨论 →',
-    defaultLabel: '最新内容',
-    historyArchive: '历史归档',
-    historyDrawerTitle: '历史归档',
-    historyDrawerDesc: '最近 7 天，不包含今天。选择日期后读取当天历史资讯。',
-    historyLoading: '正在加载历史归档',
-    historyLoadErr: '加载历史归档失败：',
-    historyTitle: '历史资讯',
-    backToToday: '返回今日资讯',
-    noArchive: '暂无归档',
-    archiveSources: ' 个来源',
-    historySourcePrefix: '当前来源：',
-    footerEmailEgg: '隐藏小彩蛋: 支持邮件接收AI讯息',
-    emailHint: '请将您的邮箱发送至727987105@qq.com',
-    switchToDark: '切换到深色模式',
-    switchToLight: '切换到浅色模式',
-    comments: ' 评论',
-    replies: ' 回复',
     podcastNavLabel: '今日 AI 播客',
     podcastNavCategory: '自动音频日报',
     podcastTitle: '今日 AI 播客',
@@ -461,40 +432,46 @@ const I18N = {
   en: {
     siteTitle: 'Daily AI Frontier',
     subtitle: 'Open Source · Community · AI Updates',
-    daylightTitle: 'China Daylight Map',
-    daylightDescription: 'Watch daylight move across China and explore the 24 solar terms',
-    daylightAction: 'Explore map',
-    daylightLinkLabel: 'Explore the China Daylight Map (opens in a new tab)',
-    updateEvery8h: 'Updates every 8h',
-    countdownHour: 'h ',
-    countdownMin: 'm ',
-    countdownSec: 's',
-    countdownSuffix: ' until next update',
-    noContent: 'No content available for this source',
+    tocLabel: 'Contents',
+    archiveNav: 'Archive',
+    modeLatest: 'Latest',
+    modeArchive: 'Archive',
+    updatedSuffix: '',
+    nextUpdate: 'Next',
+    backToLatest: 'Back to latest',
+    historyLoading: 'Loading archive…',
+    historyLoadErr: 'Failed to load archive: ',
+    historyApiErr: 'History API returned ',
+    archiveEmpty: 'No archive yet',
+    noArchive: 'No archive for this day',
+    loadingText: 'Loading…',
+    noContent: 'Nothing here yet.',
     loadSourceErr: 'Failed to load sources: ',
     loadContentErr: 'Failed to load content: ',
     sourceApiErr: 'Sources API returned ',
     dataApiErr: 'Data API returned ',
-    historyApiErr: 'History API returned ',
-    readOriginal: 'Read More →',
-    viewDiscussion: 'View Discussion →',
     defaultLabel: 'Latest',
+    itemsUnit: ' items',
+    readOriginal: 'Read original',
+    viewDiscussion: 'Discussion',
+    hnDiscussion: 'HN thread',
+    points: ' points',
+    comments: ' comments',
+    replies: ' replies',
+    gainToday: 'today',
+    gainWeek: 'this week',
+    colophonText: 'Updated daily at 07:50, 15:50 and 23:50 (UTC+8). Collected from GitHub Trending, Linux.do, V2EX, Hacker News, OpenAI, Anthropic, InfoQ and TLDR AI. Chinese summaries are written by a model and may be inaccurate; please refer to the original sources.',
     historyArchive: 'Archive',
-    historyDrawerTitle: 'Archive',
-    historyDrawerDesc: 'Last 7 days, excluding today. Pick a date to read archived news.',
-    historyLoading: 'Loading archive',
-    historyLoadErr: 'Failed to load archive: ',
-    historyTitle: 'Archive',
-    backToToday: 'Back to Today',
-    noArchive: 'No archive',
-    archiveSources: ' sources',
-    historySourcePrefix: 'Source: ',
-    footerEmailEgg: 'Hidden easter egg: Support receiving AI updates by email',
+    rssFeed: 'RSS',
+    emailDigest: 'Email digest',
     emailHint: 'Please send your email address to 727987105@qq.com',
     switchToDark: 'Switch to dark mode',
     switchToLight: 'Switch to light mode',
-    comments: ' comments',
-    replies: ' replies',
+    // Disabled daylight banner and daily podcast copy, kept for recovery.
+    daylightTitle: 'China Daylight Map',
+    daylightDescription: 'Watch daylight move across China and explore the 24 solar terms',
+    daylightAction: 'Explore map',
+    daylightLinkLabel: 'Explore the China Daylight Map (opens in a new tab)',
     podcastNavLabel: 'Daily AI Podcast',
     podcastNavCategory: 'Auto audio digest',
     podcastTitle: 'Daily AI Podcast',
@@ -509,16 +486,17 @@ const I18N = {
   }
 };
 
+// 来源展示名使用原名，并附一句话简介；来源顺序以后端 /api/sources 为准。
 const SOURCE_DISPLAY_MAP = {
-  'github-daily':  { label: '今日开源热榜', category: 'GitHub · 日榜' },
-  'github-weekly': { label: '本周开源精选', category: 'GitHub · 周榜' },
-  'hacker-news':   { label: '硅谷社区热议', category: 'Hacker News'   },
-  'linux-do':      { label: 'Linux.do 技术日报', category: '社区讨论'     },
-  'v2ex':          { label: 'V2EX 技术日报', category: 'V2EX'          },
-  'tldr-ai':       { label: 'AI 速报精选',   category: 'TLDR AI'       },
-  'openai':        { label: 'OpenAI 最新动态', category: '官方更新'    },
-  'anthropic':     { label: 'Anthropic 最新动态', category: '官方更新' },
-  'infoq':         { label: 'AI 工程实践',    category: 'InfoQ AI'     },
+  'github-daily':  { label: 'GitHub 日榜',  desc: 'GitHub Trending 当日榜单，按今日新增 Star 排序。' },
+  'github-weekly': { label: 'GitHub 周榜',  desc: 'GitHub Trending 本周榜单，按本周新增 Star 排序。' },
+  'linux-do':      { label: 'Linux.do',    desc: 'Linux.do 社区技术日报收录的原帖，摘要基于日报内容整理。' },
+  'v2ex':          { label: 'V2EX',        desc: 'V2EX 全站热帖，附回复里有信息量的观点。' },
+  'hacker-news':   { label: 'Hacker News', desc: 'Hacker News 首页热帖，附评论区的主要观点。' },
+  'openai':        { label: 'OpenAI',      desc: 'OpenAI 官方新闻与产品发布。' },
+  'anthropic':     { label: 'Anthropic',   desc: 'Anthropic 官方新闻。' },
+  'infoq':         { label: 'InfoQ',       desc: 'InfoQ 的 AI 工程实践报道。' },
+  'tldr-ai':       { label: 'TLDR AI',     desc: 'TLDR AI 最新一期精选。' },
 };
 
 const TLDR_CATEGORY_MAP = {
@@ -549,50 +527,24 @@ const INFOQ_CATEGORY_MAP = {
 
 // ── 英文版来源映射 ──
 const SOURCE_DISPLAY_MAP_EN = {
-  'github-daily':  { label: 'GitHub Daily Trending', category: 'GitHub · Daily' },
-  'github-weekly': { label: 'GitHub Weekly Picks',   category: 'GitHub · Weekly' },
-  'hacker-news':   { label: 'Hacker News Hot',       category: 'Hacker News' },
-  'linux-do':      { label: 'Linux.do Daily',        category: 'Community' },
-  'v2ex':          { label: 'V2EX Hot Topics',       category: 'V2EX' },
-  'tldr-ai':       { label: 'TLDR AI Digest',        category: 'TLDR AI' },
-  'openai':        { label: 'OpenAI Updates',        category: 'Official' },
-  'anthropic':     { label: 'Anthropic Updates',     category: 'Official' },
-  'infoq':         { label: 'AI Engineering',        category: 'InfoQ AI' },
+  'github-daily':  { label: 'GitHub Daily',  desc: 'Trending repositories on GitHub today, ranked by stars gained today.' },
+  'github-weekly': { label: 'GitHub Weekly', desc: 'Trending repositories on GitHub this week, ranked by stars gained this week.' },
+  'linux-do':      { label: 'Linux.do',      desc: 'Posts featured in the Linux.do community tech digest.' },
+  'v2ex':          { label: 'V2EX',          desc: 'Hot topics across V2EX.' },
+  'hacker-news':   { label: 'Hacker News',   desc: 'Top stories on the Hacker News front page.' },
+  'openai':        { label: 'OpenAI',        desc: 'News and product releases from OpenAI.' },
+  'anthropic':     { label: 'Anthropic',     desc: 'News from Anthropic.' },
+  'infoq':         { label: 'InfoQ',         desc: 'AI engineering coverage from InfoQ.' },
+  'tldr-ai':       { label: 'TLDR AI',       desc: 'Picks from the latest TLDR AI issue.' },
 };
 
-const LANGUAGE_COLORS = {
-  'JavaScript':       '#f1e05a',
-  'TypeScript':       '#3178c6',
-  'Python':           '#3572A5',
-  'Go':               '#00ADD8',
-  'Rust':             '#dea584',
-  'Java':             '#b07219',
-  'C++':              '#f34b7d',
-  'C':                '#555555',
-  'C#':               '#178600',
-  'Ruby':             '#701516',
-  'Swift':            '#F05138',
-  'Kotlin':           '#A97BFF',
-  'Shell':            '#89e051',
-  'HTML':             '#e34c26',
-  'CSS':              '#563d7c',
-  'Vue':              '#41b883',
-  'PHP':              '#4F5D95',
-  'Scala':            '#c22d40',
-  'Dart':             '#00B4AB',
-  'Elixir':           '#6e4a7e',
-  'Haskell':          '#5e5086',
-  'Lua':              '#000080',
-  'R':                '#198CE7',
-  'Jupyter Notebook': '#DA5B0B',
-  'CUDA':             '#3A4E3A',
-  'Makefile':         '#427819',
-  'Nix':              '#7e7eff',
-  'Zig':              '#ec915c',
-  'OCaml':            '#ef7a08',
-  'Perl':             '#0298c3',
-  'Dockerfile':       '#384d54',
-};
+const GITHUB_SOURCES = ['GitHub Trending Daily', 'GitHub Trending Weekly'];
+// 摘要按「【短标题】概述 / 用户 xxx：观点 / 争议」结构生成的讨论类来源。
+const THREAD_SOURCES = ['Hacker News', 'V2EX'];
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONTHS_EN_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const CN_DIGITS = '〇一二三四五六七八九';
+const MAX_QUOTES = 4;
 
 // 每日定时更新时间（24小时制）
 const SCHEDULE_TIMES = [
@@ -600,6 +552,81 @@ const SCHEDULE_TIMES = [
   { hour: 15, minute: 50 },
   { hour: 23, minute: 50 },
 ];
+
+function padTwo(value) {
+  return String(value).padStart(2, '0');
+}
+
+// 1-31 的中文数字：3 → 三，12 → 十二，20 → 二十，23 → 二十三。
+function cnNumber(value) {
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 0 || n > 99) return String(value);
+  if (n < 10) return CN_DIGITS[n];
+  const tens = Math.floor(n / 10);
+  const ones = n % 10;
+  return (tens === 1 ? '' : CN_DIGITS[tens]) + '十' + (ones ? CN_DIGITS[ones] : '');
+}
+
+function formatNumber(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n.toLocaleString('en-US') : String(value || '');
+}
+
+// 解析后端 generated_at（如 2026-12-13T23:51:58.973695）。不用 new Date()，
+// 避免 Safari 不认 6 位小数秒，也避免按浏览器时区换算。
+function parseLocalDateTime(text) {
+  const match = String(text || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+  if (!match) return null;
+  return {
+    year: Number(match[1]),
+    month: Number(match[2]),
+    day: Number(match[3]),
+    hour: match[4] === undefined ? null : Number(match[4]),
+    minute: match[5] === undefined ? null : Number(match[5])
+  };
+}
+
+// "1,067 stars today" → { count: '1,067', period: 'today' }
+function parseStarsPeriod(text) {
+  const match = String(text || '').match(/([\d,]+)\s+stars?\s+(today|this week)/i);
+  if (!match) return null;
+  return { count: match[1], period: match[2].toLowerCase() === 'today' ? 'today' : 'week' };
+}
+
+// 把 HN / V2EX 摘要拆成短标题、概述、观点和争议；结构对不上时返回 null，由调用方整段显示。
+function parseDiscussionSummary(text) {
+  const lines = String(text || '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (!lines.length) return null;
+
+  const result = { kicker: '', lead: '', quotes: [], notes: [] };
+  const head = lines[0].match(/^【([^】]+)】\s*(.*)$/);
+  if (head) {
+    result.kicker = head[1].trim();
+    result.lead = head[2].trim();
+  } else {
+    result.lead = lines[0];
+  }
+
+  lines.slice(1).forEach((line) => {
+    const quote = line.match(/^用户\s*([^：:]+?)\s*[：:]\s*(.+)$/);
+    if (quote) {
+      if (result.quotes.length < MAX_QUOTES) {
+        result.quotes.push({ user: quote[1].trim(), text: quote[2].trim() });
+      }
+      return;
+    }
+    if (!result.notes.length) {
+      const note = line.replace(/^【?(争议\/亮点|争议|亮点)】?\s*[：:]?\s*/, '').trim();
+      if (note) result.notes.push(note);
+    }
+  });
+
+  if (!result.kicker && !result.quotes.length) return null;
+  return result;
+}
 
 export default {
   name: 'App',
@@ -613,7 +640,7 @@ export default {
       generatedAt: '',
       loading: false,
       errorMessage: '',
-      historyDrawerOpen: false,
+      archiveOpen: false,
       historyDates: [],
       historyDatesLoading: false,
       historyDatesError: '',
@@ -626,9 +653,10 @@ export default {
       podcastPlaybackRates: PODCAST_PLAYBACK_RATES,
       podcastLastProgressPosition: 0,
       podcastLastProgressSavedAt: 0,
-      countdownText: '',
-      countdownFullText: '',
-      countdownTimer: null
+      nextUpdateText: '',
+      nextUpdateTimer: null,
+      githubUrl: GITHUB_URL,
+      rssUrl: `${API_PREFIX}/rss.xml`
     };
   },
   computed: {
@@ -639,26 +667,13 @@ export default {
       const source = this.sources.find((s) => s.id === this.activeSourceId);
       return source ? source.label : this.t('defaultLabel');
     },
+    activeSourceDesc() {
+      const map = this.lang === 'en' ? SOURCE_DISPLAY_MAP_EN : SOURCE_DISPLAY_MAP;
+      const override = map[this.activeSourceId];
+      return override ? override.desc : '';
+    },
     podcastMode() {
       return this.activeSourceId === PODCAST_SOURCE_ID;
-    },
-    feedTitle() {
-      if (this.historyMode && this.selectedHistoryDate) {
-        return `${this.t('historyTitle')} · ${this.selectedHistoryDate}`;
-      }
-      if (this.podcastMode) {
-        return this.t('podcastTitle');
-      }
-      return this.activeSourceLabel;
-    },
-    feedSubtitle() {
-      if (this.podcastMode) {
-        return '';
-      }
-      if (!this.historyMode) {
-        return '';
-      }
-      return `${this.t('historySourcePrefix')}${this.activeSourceLabel}`;
     },
     podcastEmptyText() {
       if (this.podcastMode && this.historyMode) {
@@ -669,21 +684,47 @@ export default {
     themeToggleLabel() {
       return this.theme === 'dark' ? this.t('switchToLight') : this.t('switchToDark');
     },
-    themeToggleIcon() {
-      return this.theme === 'dark' ? '☀' : '☾';
+    // 日期行显示当前快照的批次时间，而不是“今天”：避免 0 点后日期和数据对不上。
+    batchText() {
+      const parts = parseLocalDateTime(this.generatedAt);
+      if (!parts) return '';
+      const time = parts.hour === null ? '' : `${padTwo(parts.hour)}:${padTwo(parts.minute)}`;
+      if (this.lang === 'en') {
+        const date = `${parts.day} ${MONTHS_EN[parts.month - 1]}`;
+        const stamp = time ? `${date}, ${time}` : date;
+        return this.historyMode ? stamp : `Updated ${stamp}`;
+      }
+      const date = `${cnNumber(parts.month)}月${cnNumber(parts.day)}日`;
+      const stamp = time ? `${date} ${time}` : date;
+      return this.historyMode ? stamp : `${stamp}${this.t('updatedSuffix')}`;
+    },
+    entryViews() {
+      return this.items.map((item) => this.getEntryView(item));
+    }
+  },
+  watch: {
+    theme: {
+      immediate: true,
+      handler(value) {
+        document.documentElement.setAttribute('data-theme', value);
+      }
+    },
+    lang: {
+      immediate: true,
+      handler(value) {
+        document.documentElement.setAttribute('lang', value === 'en' ? 'en' : 'zh-CN');
+      }
     }
   },
   async created() {
     document.title = this.t('siteTitle');
-    this.countdownText = this.t('updateEvery8h');
-    this.countdownFullText = this.t('updateEvery8h');
+    this.updateNextUpdate();
     await this.loadSources();
   },
   mounted() {
-    this.updateCountdown();
-    this.countdownTimer = setInterval(() => {
-      this.updateCountdown();
-    }, 1000);
+    this.nextUpdateTimer = setInterval(() => {
+      this.updateNextUpdate();
+    }, 60000);
     window.addEventListener('pagehide', this.handlePodcastPageExit);
     document.addEventListener('visibilitychange', this.handlePodcastVisibilityChange);
   },
@@ -691,9 +732,9 @@ export default {
     this.savePodcastPlaybackProgress();
     window.removeEventListener('pagehide', this.handlePodcastPageExit);
     document.removeEventListener('visibilitychange', this.handlePodcastVisibilityChange);
-    if (this.countdownTimer) {
-      clearInterval(this.countdownTimer);
-      this.countdownTimer = null;
+    if (this.nextUpdateTimer) {
+      clearInterval(this.nextUpdateTimer);
+      this.nextUpdateTimer = null;
     }
   },
   methods: {
@@ -707,7 +748,7 @@ export default {
       url.searchParams.set('lang', newLang);
       history.replaceState(null, '', url);
       document.title = this.t('siteTitle');
-      this.updateCountdown();
+      this.updateNextUpdate();
     },
     toggleTheme() {
       this.theme = this.theme === 'dark' ? 'light' : 'dark';
@@ -716,28 +757,39 @@ export default {
     showEmailHint() {
       window.alert(this.t('emailHint'));
     },
-    async openHistoryDrawer() {
-      this.historyDrawerOpen = true;
+    async toggleArchive() {
+      if (this.archiveOpen) {
+        this.archiveOpen = false;
+        return;
+      }
+      await this.openArchive();
+    },
+    async openArchive() {
+      this.archiveOpen = true;
       if (this.historyDates.length === 0 && !this.historyDatesLoading) {
         await this.loadHistoryDates();
       }
     },
-    closeHistoryDrawer() {
-      this.historyDrawerOpen = false;
+    async openArchiveFromFooter() {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      await this.openArchive();
     },
+    // 只往上滚：已经滚过来源标题时回到标题处；没滚过就不动，
+    // 兼顾桌面端回到列表顶部、移动端切换来源时页面不向下跳。
     resetFeedScroll() {
-      if (window.matchMedia && window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
+      const opener = this.$refs.opener;
+      if (!opener) {
         return;
       }
-
-      const feedPanel = document.querySelector('.feed-panel');
-      if (!feedPanel) {
-        window.scrollTo({ top: 0, behavior: 'auto' });
-        return;
+      let offset = 16;
+      const toc = this.$refs.toc;
+      if (toc && window.matchMedia && window.matchMedia(NARROW_LAYOUT_QUERY).matches) {
+        offset += toc.offsetHeight;
       }
-
-      const targetTop = window.scrollY + feedPanel.getBoundingClientRect().top - 84;
-      window.scrollTo({ top: Math.max(0, targetTop), behavior: 'auto' });
+      const top = opener.getBoundingClientRect().top;
+      if (top < offset) {
+        window.scrollTo({ top: Math.max(0, window.scrollY + top - offset), behavior: 'auto' });
+      }
     },
     async loadHistoryDates() {
       this.historyDatesLoading = true;
@@ -762,7 +814,7 @@ export default {
       }
       this.selectedHistoryDate = dateInfo.date;
       this.historyMode = true;
-      this.historyDrawerOpen = false;
+      this.archiveOpen = false;
       if (this.podcastMode) {
         await this.loadPodcastByDate(this.selectedHistoryDate);
         return;
@@ -1007,16 +1059,14 @@ export default {
       return `${minutes}分${restSeconds}秒`;
     },
     formatHistoryDate(dateText) {
-      if (!dateText) {
-        return '';
+      const parts = parseLocalDateTime(dateText);
+      if (!parts) {
+        return dateText || '';
       }
-      return dateText.slice(5);
-    },
-    getHistoryDateSummary(dateInfo) {
-      if (!dateInfo.has_archive) {
-        return this.t('noArchive');
+      if (this.lang === 'en') {
+        return `${MONTHS_EN_SHORT[parts.month - 1]} ${parts.day}`;
       }
-      return `${dateInfo.source_count}${this.t('archiveSources')}`;
+      return `${parts.month}月${parts.day}日`;
     },
     getDisplaySummary(item) {
       if (this.lang === 'zh') {
@@ -1033,107 +1083,148 @@ export default {
       text = text.replace(/回复数:\s*/g, 'Replies: ');
       return text;
     },
-    updateCountdown() {
+    // 计算下一次定时更新的时刻（HH:MM），每分钟刷新一次。
+    updateNextUpdate() {
       const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      let nextUpdate = null;
-
-      // 找今天剩余的更新时间
-      for (const t of SCHEDULE_TIMES) {
-        const candidate = new Date(today.getTime() + t.hour * 3600000 + t.minute * 60000);
-        if (candidate > now) {
-          nextUpdate = candidate;
-          break;
-        }
-      }
-
-      // 如果今天的更新时间都过了，取明天第一个
-      if (!nextUpdate) {
-        const tomorrow = new Date(today.getTime() + 86400000);
-        const first = SCHEDULE_TIMES[0];
-        nextUpdate = new Date(tomorrow.getTime() + first.hour * 3600000 + first.minute * 60000);
-      }
-
-      const diff = nextUpdate - now;
-      const hours = Math.floor(diff / 3600000);
-      const minutes = Math.floor((diff % 3600000) / 60000);
-      const seconds = Math.floor((diff % 60000) / 1000);
-
-      if (hours > 0) {
-        this.countdownText = hours + this.t('countdownHour') + minutes + this.t('countdownMin');
-      } else if (minutes > 0) {
-        this.countdownText = minutes + this.t('countdownMin') + seconds + this.t('countdownSec');
-      } else {
-        this.countdownText = seconds + this.t('countdownSec');
-      }
-      this.countdownFullText = this.countdownText + this.t('countdownSuffix');
-      if (this.lang === 'zh') {
-        this.countdownText = this.countdownFullText;
-      }
+      const minutesNow = now.getHours() * 60 + now.getMinutes();
+      const next = SCHEDULE_TIMES.find((slot) => slot.hour * 60 + slot.minute > minutesNow) || SCHEDULE_TIMES[0];
+      this.nextUpdateText = `${padTwo(next.hour)}:${padTwo(next.minute)}`;
     },
     getDisplayLabel(source) {
       const map = this.lang === 'en' ? SOURCE_DISPLAY_MAP_EN : SOURCE_DISPLAY_MAP;
       return (map[source.id] || source).label;
     },
-    getDisplayCategory(source) {
-      const map = this.lang === 'en' ? SOURCE_DISPLAY_MAP_EN : SOURCE_DISPLAY_MAP;
-      return (map[source.id] || source).category;
-    },
-    isDiscussion(item) {
-      return item.source === 'Hacker News' || item.source === 'Linux.do';
-    },
-    getOpenUrl(item) {
-      if (item.source === 'Hacker News') {
-        return (item.meta && item.meta.hn_url) || item.url;
-      }
-      return item.url;
-    },
-    formatDate(str) {
-      if (!str) return '';
-      const s = String(str).trim();
-      // Unix timestamp（HN 使用，9-10 位纯数字）
-      if (/^\d{9,10}$/.test(s)) {
-        return new Date(Number(s) * 1000).toISOString().slice(0, 10);
-      }
-      // 已是 YYYY-MM-DD 格式，直接返回
-      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-      // ISO 8601 / RFC 2822 等，用 Date 解析后取前10位
-      const d = new Date(s);
-      if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
-      // 尝试提取字符串中的 YYYY-MM-DD
-      const m = s.match(/(\d{4}-\d{2}-\d{2})/);
-      if (m) return m[1];
-      return s;
-    },
-    getItemTags(item) {
-      const tags = [];
-      const meta = item.meta || {};
-      const src = item.source || '';
+    // 统一产出一条的展示数据：标题、副标题、正文、观点、争议、边注和链接。
+    getEntryView(item) {
+      const source = item.source || '';
+      const view = {
+        key: (item.url || '') + (item.title || ''),
+        url: item.url || '',
+        title: item.title || '',
+        owner: '',
+        repo: '',
+        subtitle: '',
+        lead: '',
+        quotes: [],
+        notes: [],
+        margin: this.getMarginNotes(item),
+        links: this.getEntryLinks(item)
+      };
 
-      if (src === 'GitHub Trending Daily' || src === 'GitHub Trending Weekly') {
-        if (meta.language)     tags.push({ label: meta.language, type: 'lang', dotColor: LANGUAGE_COLORS[meta.language] || '#888' });
-        if (meta.stars)        tags.push({ label: '⭐ ' + meta.stars.toLocaleString(), type: 'stat' });
-        if (meta.forks)        tags.push({ label: '🍴 ' + meta.forks.toLocaleString(), type: 'fork' });
-        if (meta.stars_period) tags.push({ label: meta.stars_period, type: 'growth' });
-      } else if (src === 'Hacker News') {
-        if (meta.score != null)    tags.push({ label: '▲ ' + meta.score, type: 'stat' });
-        if (meta.comments != null) tags.push({ label: '💬 ' + meta.comments + this.t('comments'), type: 'fork' });
-      } else if (src === 'Linux.do') {
-        if (meta.section_title) tags.push({ label: meta.section_title, type: 'category' });
-        if (meta.reply_count != null) tags.push({ label: '💬 ' + meta.reply_count + this.t('replies'), type: 'fork' });
-      } else if (src === 'TLDR AI') {
-        const cat = this.lang === 'en' ? item.category : TLDR_CATEGORY_MAP[item.category];
-        if (cat) tags.push({ label: cat, type: 'category' });
-      } else if (src === 'OpenAI' || src === 'Anthropic') {
-        const ct = this.lang === 'en' ? meta.content_type : CONTENT_TYPE_MAP[meta.content_type];
-        if (ct) tags.push({ label: ct, type: 'category' });
-        if (item.published_at) tags.push({ label: this.formatDate(item.published_at), type: 'date' });
-      } else if (src === 'InfoQ AI Development') {
-        const cat = this.lang === 'en' ? item.category : INFOQ_CATEGORY_MAP[item.category];
-        if (cat) tags.push({ label: cat, type: 'category' });
-        if (item.published_at) tags.push({ label: this.formatDate(item.published_at), type: 'date' });
+      const isRepo = GITHUB_SOURCES.includes(source);
+      if (isRepo) {
+        const slash = view.title.indexOf('/');
+        if (slash > 0) {
+          view.owner = view.title.slice(0, slash);
+          view.repo = view.title.slice(slash + 1);
+        }
       }
-      return tags;
+
+      const isThread = THREAD_SOURCES.includes(source);
+      if (this.lang === 'en') {
+        if (isRepo) {
+          // original_summary 形如「描述 | 语言: X | Stars: ...」，统计数字已在边注里，只保留描述。
+          view.lead = String(item.original_summary || '').split(' | ')[0].trim();
+        } else if (!isThread) {
+          view.lead = this.getDisplaySummary(item);
+        }
+        return view;
+      }
+
+      const text = item.chinese_summary || item.original_summary || '';
+      if (isThread) {
+        const parsed = parseDiscussionSummary(text);
+        if (parsed) {
+          if (parsed.kicker) {
+            view.subtitle = view.title;
+            view.title = parsed.kicker;
+          }
+          view.lead = parsed.lead;
+          view.quotes = parsed.quotes;
+          view.notes = parsed.notes;
+          return view;
+        }
+      }
+      view.lead = text;
+      return view;
+    },
+    // 右侧边注：只放数据，不用 emoji。
+    getMarginNotes(item) {
+      const meta = item.meta || {};
+      const source = item.source || '';
+      const zh = this.lang !== 'en';
+      const notes = [];
+
+      if (GITHUB_SOURCES.includes(source)) {
+        if (meta.language) notes.push(meta.language);
+        if (meta.stars != null) {
+          notes.push(zh ? `Star ${formatNumber(meta.stars)}` : `${formatNumber(meta.stars)} stars`);
+        }
+        const gain = parseStarsPeriod(meta.stars_period);
+        if (gain) {
+          const period = gain.period === 'today' ? this.t('gainToday') : this.t('gainWeek');
+          notes.push(zh ? `${period} +${gain.count}` : `+${gain.count} ${period}`);
+        }
+      } else if (source === 'Hacker News') {
+        if (meta.score != null) notes.push(`${meta.score}${this.t('points')}`);
+        if (meta.comments != null) notes.push(`${meta.comments}${this.t('comments')}`);
+      } else if (source === 'V2EX') {
+        const node = zh ? meta.node_title : (meta.node || meta.node_title);
+        if (node) notes.push(node);
+        if (meta.replies_count != null) notes.push(`${meta.replies_count}${this.t('replies')}`);
+      } else if (source === 'Linux.do') {
+        if (meta.section_title) notes.push(meta.section_title);
+        if (meta.reply_count != null) notes.push(`${meta.reply_count}${this.t('replies')}`);
+      } else if (source === 'OpenAI' || source === 'Anthropic') {
+        const date = this.formatShortDate(item.published_at);
+        if (date) notes.push(date);
+        const contentType = zh ? CONTENT_TYPE_MAP[meta.content_type] : meta.content_type;
+        if (contentType) notes.push(contentType);
+      } else if (source === 'InfoQ AI Development') {
+        const date = this.formatShortDate(item.published_at);
+        if (date) notes.push(date);
+        // InfoQ 的 category 多是话题标签，只显示能映射上的大类。
+        const category = INFOQ_CATEGORY_MAP[item.category];
+        if (category) notes.push(zh ? category : item.category);
+      } else if (source === 'TLDR AI') {
+        const category = TLDR_CATEGORY_MAP[item.category];
+        if (category) notes.push(zh ? category : item.category);
+      }
+      return notes;
+    },
+    getEntryLinks(item) {
+      const meta = item.meta || {};
+      const source = item.source || '';
+      const links = [];
+      if (!item.url) {
+        return links;
+      }
+      if (source === 'V2EX' || source === 'Linux.do') {
+        links.push({ label: this.t('viewDiscussion'), url: item.url });
+        return links;
+      }
+      links.push({ label: this.t('readOriginal'), url: item.url });
+      if (source === 'Hacker News' && meta.hn_url && meta.hn_url !== item.url) {
+        links.push({ label: this.t('hnDiscussion'), url: meta.hn_url });
+      }
+      return links;
+    },
+    // 边注里的短日期：中文「12月11日」，英文「Dec 11」。
+    formatShortDate(value) {
+      if (!value) return '';
+      const text = String(value).trim();
+      let date = null;
+      if (/^\d{9,10}$/.test(text)) {
+        date = new Date(Number(text) * 1000);
+      } else {
+        const parsed = new Date(text);
+        if (!isNaN(parsed.getTime())) date = parsed;
+      }
+      if (!date) return '';
+      if (this.lang === 'en') {
+        return `${MONTHS_EN_SHORT[date.getMonth()]} ${date.getDate()}`;
+      }
+      return `${date.getMonth() + 1}月${date.getDate()}日`;
     },
     async loadSources() {
       this.loading = true;
@@ -1191,60 +1282,48 @@ export default {
 </script>
 
 <style>
+/* ── 方案 D「书页」：只有墨色，没有点缀色 ───────────────── */
+
 :root {
-  --primary:       #0057FF;
-  --primary-soft:  #EEF3FF;
-  --bg:            #F2F5FA;
-  --surface:       #FFFFFF;
-  --border:        #E4E8F0;
-  --text-1:        #0D1117;
-  --text-2:        #4B5563;
-  --text-3:        #9CA3AF;
-  --brand-grad:    linear-gradient(135deg, #0057FF 0%, #7C3AED 100%);
-  --body-pattern:  #C8D0DE;
-  --topbar-bg:     rgba(255, 255, 255, 0.92);
-  --preference-bg: #FBFCFF;
-  --control-bg:    #F1F3F8;
-  --control-hover: #F7F8FB;
-  --hover-bg:      #F6F9FF;
-  --accent-border: #C7D9FF;
-  --active-muted:  #6B9BFF;
-  --drawer-mask:   rgba(15, 23, 42, 0.22);
-  --drawer-shadow: -18px 0 40px rgba(15, 23, 42, 0.16);
-  --history-row-bg:#F8FAFC;
-  --error-border:  #FECACA;
-  --error-text:    #B91C1C;
-  --error-bg:      #FEF2F2;
-  --tag-lang-bg:   #F3F4F6;
-  --tag-lang-text: #374151;
-  --tag-lang-bd:   #E5E7EB;
-  --tag-stat-bg:   #FFFBEB;
-  --tag-stat-text: #92400E;
-  --tag-stat-bd:   #FDE68A;
-  --tag-fork-bg:   #F0F4FF;
-  --tag-fork-text: #3B5BDB;
-  --tag-fork-bd:   #C5D0FA;
-  --tag-growth-bg: #F0FDF4;
-  --tag-growth-text:#166534;
-  --tag-growth-bd: #BBF7D0;
-  --tag-date-bg:   #F9FAFB;
-  --tag-date-text: #6B7280;
-  --tag-date-bd:   #E5E7EB;
-  --skeleton-grad: linear-gradient(90deg, #EAECF0 25%, #F5F6F8 50%, #EAECF0 75%);
-  --footer-hover:  rgba(15, 23, 42, 0.05);
-  --radius-card:   10px;
-  --shadow-card:   0 1px 3px rgba(0, 0, 0, .06), 0 4px 12px rgba(0, 0, 0, .04);
+  --paper: #fbfaf7;
+  --ink: #1b1a18;
+  --text: #302e2a;
+  --muted: #8b867d;
+  --hair: #e6e2da;
+  --line: rgba(27, 26, 24, 0.3);
+  /* 不写 SimSun：Windows 上中文回退到微软雅黑，避免小字号宋体发虚。 */
+  --serif: "Charter", "Iowan Old Style", Georgia, "Songti SC", "Noto Serif SC", "Source Han Serif SC", "Microsoft YaHei", sans-serif;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --gutter: clamp(20px, 4vw, 40px);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --paper: #171614;
+  --ink: #ece8df;
+  --text: #d2cdc3;
+  --muted: #8d877d;
+  --hair: #2c2a26;
+  --line: rgba(236, 232, 223, 0.35);
+  color-scheme: dark;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
-  color: var(--text-1);
-  background: #F2F5FA;
-  font-family: 'DM Sans', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--paper);
+  color: var(--text);
+  font: 17px/1.9 var(--serif);
+  font-variant-numeric: oldstyle-nums;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s, color 0.2s;
 }
 
 a {
@@ -1252,1155 +1331,514 @@ a {
   text-decoration: none;
 }
 
-.app-shell {
-  min-height: 100vh;
-  color: var(--text-1);
-  background: var(--bg);
-  background-image: radial-gradient(circle, var(--body-pattern) 1px, transparent 1px);
-  background-size: 28px 28px;
-  transition: background-color 180ms ease, color 180ms ease;
+button {
+  font: inherit;
+  color: inherit;
 }
 
-.theme-dark {
-  color-scheme: dark;
-  --primary:       #7AA2FF;
-  --primary-soft:  rgba(122, 162, 255, 0.14);
-  --bg:            #0D1117;
-  --surface:       #151B23;
-  --border:        #30363D;
-  --text-1:        #F0F6FC;
-  --text-2:        #C9D1D9;
-  --text-3:        #8B949E;
-  --brand-grad:    linear-gradient(135deg, #2F81F7 0%, #A371F7 100%);
-  --body-pattern:  rgba(139, 148, 158, 0.18);
-  --topbar-bg:     rgba(13, 17, 23, 0.9);
-  --preference-bg: #111820;
-  --control-bg:    #21262D;
-  --control-hover: #262C36;
-  --hover-bg:      rgba(122, 162, 255, 0.08);
-  --accent-border: rgba(122, 162, 255, 0.42);
-  --active-muted:  #9DB8FF;
-  --drawer-mask:   rgba(0, 0, 0, 0.5);
-  --drawer-shadow: -18px 0 42px rgba(0, 0, 0, 0.42);
-  --history-row-bg:#111820;
-  --error-border:  rgba(248, 113, 113, 0.38);
-  --error-text:    #FCA5A5;
-  --error-bg:      rgba(127, 29, 29, 0.18);
-  --tag-lang-bg:   #21262D;
-  --tag-lang-text: #C9D1D9;
-  --tag-lang-bd:   #30363D;
-  --tag-stat-bg:   rgba(180, 83, 9, 0.18);
-  --tag-stat-text: #FCD34D;
-  --tag-stat-bd:   rgba(245, 158, 11, 0.32);
-  --tag-fork-bg:   rgba(59, 130, 246, 0.16);
-  --tag-fork-text: #93C5FD;
-  --tag-fork-bd:   rgba(96, 165, 250, 0.32);
-  --tag-growth-bg: rgba(22, 101, 52, 0.18);
-  --tag-growth-text:#86EFAC;
-  --tag-growth-bd: rgba(74, 222, 128, 0.28);
-  --tag-date-bg:   #161B22;
-  --tag-date-text: #AAB4C0;
-  --tag-date-bd:   #30363D;
-  --skeleton-grad: linear-gradient(90deg, #1C2128 25%, #252B34 50%, #1C2128 75%);
-  --footer-hover:  rgba(201, 209, 217, 0.08);
-  --shadow-card:   0 1px 3px rgba(0, 0, 0, .24), 0 10px 28px rgba(0, 0, 0, .24);
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 2px;
 }
 
-/* ── Topbar ───────────────────────────────── */
+/* ── 顶栏 ───────────────────────────────── */
 
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
+.top {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 26px var(--gutter) 0;
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 0 32px;
-  height: 64px;
-  background: var(--topbar-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px 16px;
 }
 
-.brand {
+.name {
+  font: 600 17px/1.2 var(--serif);
+  color: var(--ink);
+  letter-spacing: 0.03em;
+}
+
+.top-nav {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 20px;
+  font: 13px/1 var(--sans);
+  color: var(--muted);
 }
 
-.brand-mark-wrapper {
-  position: relative;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-}
-
-.brand-mark-ring {
-  position: absolute;
-  inset: -4px;
-  border-radius: 14px;
-  background: var(--brand-grad);
-  opacity: 0.3;
-  animation: pulse-ring 2s ease-in-out infinite;
-}
-
-@keyframes pulse-ring {
-  0%, 100% { transform: scale(1); opacity: 0.3; }
-  50% { transform: scale(1.15); opacity: 0.1; }
-}
-
-.brand-mark {
-  position: relative;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--brand-grad);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-  letter-spacing: 0.5px;
-}
-
-.brand-text h1 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.3px;
-  color: var(--text-1);
-  font-family: 'Bricolage Grotesque', 'DM Sans', sans-serif;
-}
-
-.brand-text p {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: var(--text-3);
-  letter-spacing: 0.2px;
-}
-
-.topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-shrink: 0;
-}
-
-.preference-group,
-.utility-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.preference-group {
-  padding: 3px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--preference-bg);
-}
-
-.history-button {
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-3);
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-  padding: 5px 8px;
-  transition: color 150ms ease, background 150ms ease;
-}
-
-.history-button:hover,
-.history-button:focus-visible {
-  background: var(--control-bg);
-  color: var(--primary);
-  outline: none;
-}
-
-.gh-link {
-  display: flex;
-  align-items: center;
-  color: var(--text-3);
-  transition: color 150ms ease;
-}
-
-.gh-link:hover {
-  color: var(--text-1);
-}
-
-.theme-toggle {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text-2);
-  cursor: pointer;
-  font-size: 16px;
-  line-height: 1;
-  transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
-}
-
-.preference-group .theme-toggle {
-  border-color: transparent;
-  background: var(--primary-soft);
-  color: var(--primary);
-}
-
-.theme-toggle:hover,
-.theme-toggle:focus-visible {
-  border-color: var(--accent-border);
-  background: var(--primary-soft);
-  color: var(--primary);
-  outline: none;
-}
-
-.update-chip {
+.top-nav a,
+.top-nav button {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 76px;
-  padding: 5px 12px;
-  border-radius: 20px;
-  background: var(--control-bg);
-  color: var(--text-2);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.update-chip-icon,
-.update-chip-text {
-  line-height: 1;
-}
-
-/* ── Layout ───────────────────────────────── */
-
-.layout {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 20px;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 24px 24px 56px;
-}
-
-/* ── Daylight banner ──────────────────────── */
-
-.daylight-banner {
-  --daylight-bg: #EDF6F8;
-  --daylight-border: #CFDFE5;
-  --daylight-text: #23485E;
-  --daylight-muted: #516B79;
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 84px;
-  padding: 16px 20px;
-  border: 1px solid var(--daylight-border);
-  border-radius: var(--radius-card);
-  background: var(--daylight-bg);
-  color: var(--daylight-text);
-  transition: border-color 150ms ease;
-}
-
-.theme-dark .daylight-banner {
-  --daylight-bg: #172A36;
-  --daylight-border: #345365;
-  --daylight-text: #E1EDF3;
-  --daylight-muted: #B0C5D0;
-}
-
-.daylight-banner:hover {
-  border-color: #D9A441;
-}
-
-.daylight-banner:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 3px;
-}
-
-.daylight-banner-icon {
-  flex-shrink: 0;
-}
-
-.daylight-banner-copy {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
-.daylight-banner-copy strong {
-  font-size: 16px;
-  line-height: 1.4;
-}
-
-.daylight-banner-copy > span {
-  color: var(--daylight-muted);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.daylight-banner-action {
-  flex-shrink: 0;
-  margin-left: auto;
-  padding: 9px 14px;
-  border-radius: 7px;
-  background: #23485E;
-  color: #FFFFFF;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.theme-dark .daylight-banner-action {
-  background: #E6BC6A;
-  color: #172A36;
-}
-
-/* ── Source panel ─────────────────────────── */
-
-.source-panel {
-  position: sticky;
-  top: 84px;
-  align-self: start;
-  padding: 6px;
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  box-shadow: var(--shadow-card);
-}
-
-.source-tab {
-  position: relative;
-  display: flex;
-  width: 100%;
-  min-height: 52px;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 10px 12px 10px 16px;
+  padding: 0;
   border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-1);
+  background: none;
+  color: var(--muted);
   cursor: pointer;
-  text-align: left;
-  transition: background 150ms ease;
-  overflow: hidden;
+  transition: color 0.15s;
 }
 
-.source-tab + .source-tab {
-  margin-top: 2px;
+.top-nav a:hover,
+.top-nav button:hover,
+.top-nav .lang button.active {
+  color: var(--ink);
 }
 
-.source-tab::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  border-radius: 0 2px 2px 0;
-  background: transparent;
-  transition: background 150ms ease;
-}
-
-.source-tab span {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.source-tab small {
-  margin-top: 3px;
-  color: var(--text-3);
-  font-size: 11px;
-  font-weight: 400;
-}
-
-.source-tab.active {
-  background: var(--primary-soft);
-  color: var(--primary);
-}
-
-.source-tab.active small {
-  color: var(--active-muted);
-}
-
-.source-tab.active::before {
-  background: var(--primary);
-}
-
-.source-tab:hover:not(.active) {
-  background: var(--control-hover);
-}
-
-/* ── Feed panel ───────────────────────────── */
-
-.feed-panel {
-  min-width: 0;
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  box-shadow: var(--shadow-card);
-  overflow: hidden;
-}
-
-.feed-toolbar {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px 24px 18px;
-  border-bottom: 1px solid var(--border);
-}
-
-.feed-toolbar h2 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
-  color: var(--text-1);
-  font-family: 'Bricolage Grotesque', 'DM Sans', sans-serif;
-}
-
-.feed-subtitle {
-  margin: 6px 0 0;
-  color: var(--text-3);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.back-today-button {
-  flex-shrink: 0;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text-2);
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-  padding: 7px 11px;
-  transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
-}
-
-.back-today-button:hover,
-.back-today-button:focus-visible {
-  border-color: var(--accent-border);
-  background: var(--primary-soft);
-  color: var(--primary);
-  outline: none;
-}
-
-/* ── History drawer ───────────────────────── */
-
-.history-drawer-mask {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: none;
-  background: var(--drawer-mask);
-}
-
-.history-drawer-mask.open {
-  display: block;
-}
-
-.history-drawer {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: min(440px, 100vw);
-  height: 100%;
-  overflow-y: auto;
-  background: var(--surface);
-  box-shadow: var(--drawer-shadow);
-}
-
-.history-drawer-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 22px;
-  border-bottom: 1px solid var(--border);
-}
-
-.history-drawer-head h2 {
-  margin: 0;
-  color: var(--text-1);
-  font-size: 20px;
-  line-height: 1.3;
-}
-
-.history-drawer-head p {
-  margin: 6px 0 0;
-  color: var(--text-3);
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.history-drawer-close {
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text-2);
-  cursor: pointer;
-  font-size: 20px;
-  line-height: 1;
-}
-
-.history-drawer-close:hover,
-.history-drawer-close:focus-visible {
-  background: var(--control-hover);
-  outline: none;
-}
-
-.history-date-list {
-  padding: 14px;
-}
-
-.history-date-row {
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-  width: 100%;
-  min-height: 62px;
-  margin-bottom: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--history-row-bg);
-  color: var(--text-1);
-  cursor: pointer;
-  text-align: left;
-  transition: border-color 150ms ease, background 150ms ease;
-}
-
-.history-date-row:hover:not(:disabled) {
-  border-color: var(--accent-border);
-  background: var(--hover-bg);
-}
-
-.history-date-row.active {
-  border-color: var(--primary);
-  background: var(--primary-soft);
-}
-
-.history-date-row.disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.history-date-row strong {
-  font-size: 15px;
-  line-height: 1.2;
-}
-
-.history-date-row span {
-  min-width: 0;
-  color: var(--text-3);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.history-drawer-state {
-  margin: 18px 14px;
-  padding: 22px;
-  border: 1px dashed var(--border);
-  border-radius: 8px;
-  color: var(--text-3);
-  text-align: center;
-  font-size: 14px;
-}
-
-.history-drawer-state.error {
-  border-color: var(--error-border);
-  color: var(--error-text);
-  background: var(--error-bg);
-}
-
-/* ── Feed item ────────────────────────────── */
-
-.feed-item {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 20px;
-  padding: 22px 24px;
-  border-bottom: 1px solid var(--border);
-  transition: background 150ms ease;
-}
-
-.feed-item:last-child {
-  border-bottom: 0;
-}
-
-.feed-item::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: transparent;
-  transition: background 150ms ease;
-}
-
-.feed-item:hover {
-  background: var(--hover-bg);
-}
-
-.feed-item:hover::before {
-  background: var(--primary);
-}
-
-.item-title {
-  display: inline;
-  color: var(--text-1);
-  font-size: 16px;
-  line-height: 1.5;
-  font-weight: 600;
-  letter-spacing: -0.1px;
-  transition: color 150ms ease;
-}
-
-.item-title:hover {
-  color: var(--primary);
-}
-
-.item-summary {
-  margin: 8px 0 0;
-  color: var(--text-2);
-  font-size: 14px;
-  line-height: 1.7;
-  white-space: pre-line;
-}
-
-/* ── Item tags ────────────────────────────── */
-
-.item-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 10px 0 0;
-}
-
-.item-tag {
+.lang {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 9px;
-  border-radius: 20px;
-  font-size: 12px;
+}
+
+.lang button.active {
   font-weight: 500;
-  line-height: 1.7;
-  white-space: nowrap;
-  border: 1px solid transparent;
 }
 
-/* 语言 tag — 灰色胶囊 + 彩色圆点 */
-.item-tag--lang {
-  background: var(--tag-lang-bg);
-  color: var(--tag-lang-text);
-  border-color: var(--tag-lang-bd);
-}
+/* ── 版心：目录 + 正文栏 ───────────────────── */
 
-/* 圆点 */
-.lang-dot {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-/* Stars — 暖金 */
-.item-tag--stat {
-  background: var(--tag-stat-bg);
-  color: var(--tag-stat-text);
-  border-color: var(--tag-stat-bd);
-}
-
-/* Forks / 评论 — 蓝灰 */
-.item-tag--fork {
-  background: var(--tag-fork-bg);
-  color: var(--tag-fork-text);
-  border-color: var(--tag-fork-bd);
-}
-
-/* Stars today — 绿色 */
-.item-tag--growth {
-  background: var(--tag-growth-bg);
-  color: var(--tag-growth-text);
-  border-color: var(--tag-growth-bd);
-}
-
-/* 分类 — 主色蓝 */
-.item-tag--category {
-  background: var(--primary-soft);
-  color: var(--primary);
-  border-color: var(--accent-border);
-}
-
-/* 日期 — 中性灰 */
-.item-tag--date {
-  background: var(--tag-date-bg);
-  color: var(--tag-date-text);
-  border-color: var(--tag-date-bd);
-}
-
-.open-link {
-  align-self: start;
-  flex-shrink: 0;
-  color: var(--primary);
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-  padding: 2px 0;
-  transition: opacity 150ms ease;
-}
-
-.open-link:hover {
-  opacity: 0.75;
-}
-
-/* ── Podcast ─────────────────────────────── */
-
-.podcast-episode {
+.frame {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 72px var(--gutter) 24px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
-  gap: 24px;
-  padding: 24px;
-  border-bottom: 1px solid var(--border);
-  background: linear-gradient(90deg, rgba(0, 87, 255, 0.08), rgba(16, 185, 129, 0.08));
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 0 64px;
 }
 
-.podcast-episode-main {
+.toc {
+  position: sticky;
+  top: 44px;
+  align-self: start;
+  padding-top: 4px;
+  font-family: var(--sans);
+}
+
+.toc-label {
+  margin: 0 0 14px;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+}
+
+.toc button {
+  display: block;
+  width: 100%;
+  padding: 5px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.toc button:hover {
+  color: var(--ink);
+}
+
+.toc button.active {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.column {
   min-width: 0;
 }
 
-.podcast-kicker {
-  display: inline-flex;
-  margin-bottom: 10px;
-  color: var(--primary);
-  font-size: 12px;
-  font-weight: 700;
+/* ── 日期行与往期 ─────────────────────────── */
+
+.dateline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 24px;
+  font: 13.5px/1.6 var(--sans);
+  color: var(--muted);
+  letter-spacing: 0.04em;
 }
 
-.podcast-episode h3 {
+.dateline p {
   margin: 0;
-  color: var(--text-1);
-  font-size: 24px;
-  line-height: 1.35;
-  letter-spacing: 0;
-}
-
-.podcast-summary {
-  margin: 10px 0 0;
-  color: var(--text-2);
-  font-size: 14px;
-  line-height: 1.7;
-}
-
-.podcast-meta-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+
+.dateline-mode {
+  color: var(--ink);
+  font-weight: 500;
+  letter-spacing: 0.2em;
+}
+
+.dateline-actions button,
+.colophon-links a,
+.colophon-links button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.dateline-actions button:hover,
+.colophon-links a:hover,
+.colophon-links button:hover {
+  text-decoration-thickness: 2px;
+}
+
+.archive {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 22px;
   margin-top: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+  font: 14px/1.6 var(--sans);
 }
 
-.podcast-meta-row span {
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  padding: 2px 9px;
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  background: var(--surface);
-  color: var(--text-3);
-  font-size: 12px;
+.archive-state {
+  margin: 0;
+  color: var(--muted);
 }
 
-.podcast-player-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 16px;
+.archive-date {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  transition: color 0.15s, text-decoration-color 0.15s;
 }
 
-.podcast-player {
-  width: auto;
-  min-width: 280px;
-  flex: 1 1 360px;
+.archive-date:hover {
+  color: var(--ink);
+  text-decoration-color: var(--line);
 }
 
-.podcast-speed-control {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex: 0 0 auto;
-  padding: 4px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--surface);
-}
-
-.podcast-speed-label {
-  padding: 0 5px;
-  color: var(--text-3);
-  font-size: 12px;
+.archive-date.active {
+  color: var(--ink);
   font-weight: 600;
+}
+
+.archive-date:disabled {
+  color: var(--muted);
+  opacity: 0.5;
+  cursor: default;
+  text-decoration: none;
+}
+
+/* ── 来源标题 ───────────────────────────── */
+
+.opener {
+  max-width: 600px;
+  margin: 44px 0 60px;
+}
+
+.opener h1 {
+  margin: 0;
+  font: 400 clamp(38px, 5vw, 56px)/1.12 var(--serif);
+  color: var(--ink);
+  letter-spacing: 0.01em;
+}
+
+.standfirst {
+  margin: 20px 0 0;
+  font-size: 19px;
+  line-height: 1.75;
+}
+
+.opener-meta {
+  margin: 14px 0 0;
+  font: 13px/1.6 var(--sans);
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+.state {
+  max-width: 600px;
+  margin: 0 0 80px;
+  font: 15px/1.8 var(--sans);
+  color: var(--muted);
+}
+
+.state-error {
+  color: var(--ink);
+}
+
+/* ── 条目：正文 + 右侧边注 ───────────────────── */
+
+.entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0, 600px) 170px;
+  gap: 0 56px;
+  margin-bottom: 56px;
+}
+
+.entry-main {
+  position: relative;
+  min-width: 0;
+}
+
+.num {
+  position: absolute;
+  left: -46px;
+  top: 1px;
+  width: 30px;
+  text-align: right;
+  font: 400 20px/1.5 var(--serif);
+  color: var(--muted);
+}
+
+.entry h2 {
+  margin: 0;
+  font: 600 23px/1.45 var(--serif);
+  color: var(--ink);
+  letter-spacing: 0.005em;
+  overflow-wrap: anywhere;
+}
+
+.entry h2 a {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+  transition: text-decoration-color 0.15s;
+}
+
+.entry h2 a:hover {
+  text-decoration-color: var(--line);
+}
+
+.owner {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.orig {
+  margin: 4px 0 0;
+  font: italic 16px/1.5 var(--serif);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.body {
+  margin: 12px 0 0;
+  text-align: justify;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.voices {
+  margin: 18px 0 0;
+  padding: 0 0 0 22px;
+  border-left: 1px solid var(--hair);
+  list-style: none;
+}
+
+.voices li {
+  margin: 0 0 10px;
+  font-size: 16px;
+  line-height: 1.85;
+}
+
+.voices cite {
+  margin-left: 8px;
+  font: normal 13px/1 var(--sans);
+  color: var(--muted);
   white-space: nowrap;
 }
 
-.podcast-speed-button {
-  min-width: 36px;
-  min-height: 36px;
-  padding: 0 7px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-2);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: color 150ms ease, background 150ms ease, border-color 150ms ease;
+.note {
+  margin: 14px 0 0;
+  font-size: 15.5px;
+  color: var(--muted);
 }
 
-.podcast-speed-button:hover {
-  border-color: var(--accent-border);
-  background: var(--primary-soft);
-  color: var(--primary);
+.margin {
+  padding-top: 7px;
+  font: 13px/1.8 var(--sans);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
-.podcast-speed-button.active {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: #FFFFFF;
+.margin span {
+  display: block;
 }
 
-.podcast-speed-button:focus-visible {
-  outline: 3px solid var(--accent-border);
-  outline-offset: 2px;
+.margin a {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin-top: 6px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
 }
 
-.podcast-chapters {
-  align-self: start;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
+.margin a:hover {
+  text-decoration-thickness: 2px;
 }
 
-.podcast-chapters h4 {
-  margin: 0 0 12px;
-  color: var(--text-1);
-  font-size: 14px;
+/* ── 页脚 ───────────────────────────────── */
+
+.colophon {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) 72px;
 }
 
-.podcast-chapter {
-  display: grid;
-  grid-template-columns: 54px minmax(0, 1fr);
-  gap: 8px;
-  padding: 9px 0;
-  border-top: 1px solid var(--border);
+.colophon-in {
+  max-width: 600px;
+  margin-left: 214px;
+  padding-top: 28px;
+  border-top: 1px solid var(--hair);
+  font-size: 15px;
+  line-height: 1.9;
+  color: var(--muted);
 }
 
-.podcast-chapter:first-of-type {
-  border-top: 0;
-  padding-top: 0;
+.colophon-in p {
+  margin: 0 0 10px;
 }
 
-.podcast-chapter span {
-  color: var(--primary);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
-  font-weight: 700;
+.colophon-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
 }
 
-.podcast-chapter strong {
-  color: var(--text-2);
-  font-size: 13px;
-  line-height: 1.45;
+.colophon-links a,
+.colophon-links button {
+  color: var(--text);
 }
 
-/* ── Skeleton ─────────────────────────────── */
+/* ── 窄屏：目录吸顶横排 ───────────────────── */
 
-@keyframes shimmer {
-  0%   { background-position: -600px 0; }
-  100% { background-position:  600px 0; }
+@media (max-width: 1100px) {
+  .frame {
+    grid-template-columns: 1fr;
+    padding-top: 28px;
+  }
+
+  .toc {
+    top: 0;
+    z-index: 10;
+    display: flex;
+    gap: 22px;
+    margin: 0 calc(-1 * var(--gutter)) 28px;
+    padding: 10px var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--paper);
+    border-bottom: 1px solid var(--hair);
+  }
+
+  .toc::-webkit-scrollbar {
+    display: none;
+  }
+
+  .toc-label {
+    display: none;
+  }
+
+  .toc button {
+    flex: none;
+    width: auto;
+    padding: 4px 0;
+    white-space: nowrap;
+  }
+
+  .toc button.active {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 8px;
+  }
+
+  .colophon-in {
+    margin-left: 0;
+  }
 }
-
-.skeleton-card {
-  padding: 22px 24px;
-  border-bottom: 1px solid var(--border);
-}
-
-.skeleton-card:last-child {
-  border-bottom: 0;
-}
-
-.skeleton-line {
-  border-radius: 6px;
-  background: var(--skeleton-grad);
-  background-size: 600px 100%;
-  animation: shimmer 1.4s infinite linear;
-}
-
-.skeleton-line.title {
-  height: 20px;
-  width: 65%;
-  margin-bottom: 14px;
-}
-
-.skeleton-line.body {
-  height: 13px;
-  width: 100%;
-  margin-bottom: 8px;
-}
-
-.skeleton-line.short {
-  width: 50%;
-  margin-bottom: 0;
-}
-
-/* ── State box ────────────────────────────── */
-
-.state-box {
-  margin: 32px 24px;
-  padding: 32px;
-  border: 1px dashed var(--border);
-  border-radius: 8px;
-  color: var(--text-3);
-  text-align: center;
-  font-size: 14px;
-}
-
-.state-box.error {
-  border-color: var(--error-border);
-  color: var(--error-text);
-  background: var(--error-bg);
-}
-
-/* ── Mobile ───────────────────────────────── */
 
 @media (max-width: 860px) {
-  .topbar {
+  .opener {
+    margin: 32px 0 44px;
+  }
+
+  .entry {
+    grid-template-columns: 1fr;
+    margin-bottom: 44px;
+  }
+
+  .num {
     position: static;
-    height: auto;
-    flex-wrap: wrap;
-    padding: 12px 16px;
-    gap: 8px;
-  }
-
-  .update-chip {
-    font-size: 11px;
-    padding: 4px 10px;
-  }
-
-  .update-chip--compact-mobile {
-    width: 32px;
-    min-width: 32px;
-    height: 32px;
-    gap: 0;
-    padding: 0;
-    font-size: 14px;
-  }
-
-  .update-chip--compact-mobile .update-chip-text {
-    display: none;
-  }
-
-  .topbar-actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 8px;
-  }
-
-  .history-button {
-    font-size: 12px;
-    padding: 4px 6px;
-  }
-
-  .layout {
     display: block;
-    padding: 12px 16px 40px;
+    width: auto;
+    margin-bottom: 2px;
+    text-align: left;
+    font-size: 17px;
   }
 
-  .daylight-banner {
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 16px;
-    padding: 14px;
-  }
-
-  .daylight-banner-icon {
-    width: 38px;
-    height: 38px;
-  }
-
-  .daylight-banner-copy {
-    flex: 1;
-  }
-
-  .daylight-banner-action {
-    padding: 8px 12px;
-  }
-
-  .source-panel {
-    position: static;
+  .margin {
     display: flex;
-    gap: 8px;
-    margin-bottom: 16px;
-    padding: 8px;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 16px;
+    padding-top: 12px;
   }
 
-  .source-tab {
-    width: 140px;
-    flex: 0 0 140px;
-    min-height: 48px;
-    border: 1px solid var(--border);
+  .margin span {
+    display: inline;
   }
 
-  .source-tab + .source-tab {
+  .margin a {
+    display: inline;
     margin-top: 0;
   }
-
-  .source-tab::before {
-    display: none;
-  }
-
-  .feed-toolbar,
-  .feed-item {
-    padding: 16px;
-  }
-
-  .feed-toolbar {
-    display: block;
-  }
-
-  .feed-item {
-    display: block;
-  }
-
-  .podcast-episode {
-    grid-template-columns: 1fr;
-  }
-
-  .podcast-episode {
-    padding: 16px;
-  }
-
-  .podcast-player-row {
-    align-items: stretch;
-    flex-wrap: wrap;
-  }
-
-  .podcast-player {
-    width: 100%;
-    min-width: 0;
-    flex-basis: 100%;
-  }
-
-  .podcast-speed-control {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .back-today-button {
-    margin-top: 12px;
-  }
-
-  .history-drawer {
-    width: 100vw;
-  }
-
-  .open-link {
-    display: inline-block;
-    margin-top: 10px;
-  }
 }
 
-/* ── Footer ──────────────────────────────── */
-.site-footer {
-  text-align: center;
-  padding: 24px 0;
-  color: var(--text-3);
-  font-size: 13px;
-  border-top: 1px solid var(--border);
-  margin-top: 32px;
-}
+@media (max-width: 480px) {
+  body {
+    font-size: 16px;
+  }
 
-.footer-easter-egg {
-  border: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 4px;
-  transition: color 150ms ease, background 150ms ease;
-}
+  .opener h1 {
+    font-size: 34px;
+  }
 
-.footer-easter-egg:hover,
-.footer-easter-egg:focus-visible {
-  color: var(--text-1);
-  background: var(--footer-hover);
-  outline: none;
-}
+  .standfirst {
+    font-size: 17px;
+  }
 
-/* ── Language Switch ─────────────────────── */
-.lang-switch {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
+  .entry h2 {
+    font-size: 21px;
+  }
 
-.lang-switch button {
-  border: none;
-  background: transparent;
-  color: var(--text-3);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 4px;
-  transition: color 150ms ease, background 150ms ease;
-}
-
-.lang-switch button:hover {
-  color: var(--text-1);
-}
-
-.lang-switch button.active {
-  color: var(--primary);
-  font-weight: 600;
-}
-
-.lang-sep {
-  color: var(--text-3);
-  font-size: 13px;
-  user-select: none;
+  .body {
+    text-align: left;
+  }
 }
 </style>
