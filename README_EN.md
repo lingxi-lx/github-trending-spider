@@ -157,7 +157,7 @@ cd frontend && npm run build
 
 ## Friendly Links
 
-<!-- Linux.do digest source is paused while the upstream digest is no longer updated. Original link: https://linux.do -->
+- [Linux.do](https://linux.do)
 
 ## License
 

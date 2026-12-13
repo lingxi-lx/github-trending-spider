@@ -101,14 +101,13 @@ GET https://www.gdufe888.top/api/podcasts/{date}/podcast.mp3
 github-daily
 github-weekly
 hacker-news
+linux-do
 v2ex
 tldr-ai
 openai
 anthropic
 infoq
 ```
-
-<!-- Linux.do 技术日报上游停止更新，source_id `linux-do` 暂停开放，恢复时放回上方列表。 -->
 
 ### RSS
 
@@ -157,8 +156,7 @@ https://www.gdufe888.top/api
 适用场景：
 
 - 查询 GitHub Trending 日榜或周榜。
-- 查询 Hacker News、V2EX 等社区讨论。
-<!-- Linux.do 技术日报上游停止更新，相关查询入口暂时停用。 -->
+- 查询 Hacker News、V2EX、Linux.do 等社区讨论。
 - 查询 TLDR AI、OpenAI、Anthropic、InfoQ AI 等 AI 资讯。
 - 按关键词在 API 返回结果中做本地过滤。
 - 按条数对 API 返回结果做本地截断。
@@ -258,7 +256,7 @@ cd frontend && npm run build
 
 ## 友情链接
 
-<!-- Linux.do 日报来源暂停期间暂不展示相关入口；原链接：https://linux.do -->
+- [Linux.do](https://linux.do)
 
 ## License
 

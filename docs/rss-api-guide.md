@@ -41,13 +41,12 @@ RSS 接口不会触发实时爬虫，也不会修改任何数据。它只读取�
 - GitHub Trending 日榜
 - GitHub Trending 周榜
 - Hacker News
+- Linux.do
 - V2EX
 - TLDR AI
 - OpenAI
 - Anthropic
 - InfoQ AI
-
-<!-- Linux.do 技术日报上游停止更新，暂不进入 RSS；恢复来源注册后放回列表。 -->
 
 如果某个来源当前没有数据，该来源会被跳过，不影响其他来源输出。
 

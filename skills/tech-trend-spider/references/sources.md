@@ -7,13 +7,12 @@ source id 必须与线上 `GET https://www.gdufe888.top/api/sources` 返回值�
 | `github-daily` | GitHub Trending 日榜 | `GET /sources/github-daily/latest` | 读取已采集的 GitHub Trending 日榜快照，不是 GitHub 代码搜索。 |
 | `github-weekly` | GitHub Trending 周榜 | `GET /sources/github-weekly/latest` | 读取已采集的 GitHub Trending 周榜快照，不是 GitHub 代码搜索。 |
 | `hacker-news` | Hacker News Top Stories | `GET /sources/hacker-news/latest` | 读取已采集的 HN 热门内容快照；是否包含评论由后端采集结果决定。 |
+| `linux-do` | Linux.do 技术日报 | `GET /sources/linux-do/latest` | 读取 `news.linuxe.top` 技术日报摘要和原帖索引快照，不是完整原帖抓取。 |
 | `v2ex` | V2EX 热帖 | `GET /sources/v2ex/latest` | 读取已采集的 V2EX 热帖快照；是否包含回复由后端采集结果决定。 |
 | `tldr-ai` | TLDR AI 最新一期 | `GET /sources/tldr-ai/latest` | 读取已采集的 TLDR AI 最新一期快照。 |
 | `openai` | OpenAI News | `GET /sources/openai/latest` | 读取已采集的 OpenAI 官方新闻快照。 |
 | `anthropic` | Anthropic News | `GET /sources/anthropic/latest` | 读取已采集的 Anthropic 官方 newsroom 快照。 |
 | `infoq` | InfoQ AI Development | `GET /sources/infoq/latest` | 读取已采集的 InfoQ AI 相关内容快照。 |
-
-<!-- `linux-do` | Linux.do 技术日报 | `GET /sources/linux-do/latest` | 上游停止更新，暂时停用；恢复后放回来源表。 -->
 
 ## 本地 Topic 过滤
 

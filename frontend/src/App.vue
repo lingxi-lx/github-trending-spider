@@ -89,6 +89,8 @@
     </div>
 
     <main class="layout">
+      <!--
+        中国昼夜地图入口横幅已停用；样式和中英文文案保留，恢复时取消注释即可。
       <a
         class="daylight-banner"
         href="https://www.gdufe888.top/sun/"
@@ -108,8 +110,11 @@
         </div>
         <span class="daylight-banner-action">{{ t('daylightAction') }} <span aria-hidden="true">↗</span></span>
       </a>
+      -->
 
       <aside class="source-panel">
+        <!--
+          每日 AI 播客已停用，首页不再展示入口；播客视图和相关逻辑保留，恢复时取消注释即可。
         <button
           class="source-tab"
           :class="{ active: podcastMode }"
@@ -119,6 +124,7 @@
           <span>{{ t('podcastNavLabel') }}</span>
           <small>{{ t('podcastNavCategory') }}</small>
         </button>
+        -->
         <button
           v-for="source in sources"
           :key="source.id"
@@ -507,8 +513,7 @@ const SOURCE_DISPLAY_MAP = {
   'github-daily':  { label: '今日开源热榜', category: 'GitHub · 日榜' },
   'github-weekly': { label: '本周开源精选', category: 'GitHub · 周榜' },
   'hacker-news':   { label: '硅谷社区热议', category: 'Hacker News'   },
-  // 上游日报停止更新，暂时停用；恢复来源注册时同步取消注释。
-  // 'linux-do':      { label: 'Linux.do 技术日报', category: '社区讨论'     },
+  'linux-do':      { label: 'Linux.do 技术日报', category: '社区讨论'     },
   'v2ex':          { label: 'V2EX 技术日报', category: 'V2EX'          },
   'tldr-ai':       { label: 'AI 速报精选',   category: 'TLDR AI'       },
   'openai':        { label: 'OpenAI 最新动态', category: '官方更新'    },
@@ -547,8 +552,7 @@ const SOURCE_DISPLAY_MAP_EN = {
   'github-daily':  { label: 'GitHub Daily Trending', category: 'GitHub · Daily' },
   'github-weekly': { label: 'GitHub Weekly Picks',   category: 'GitHub · Weekly' },
   'hacker-news':   { label: 'Hacker News Hot',       category: 'Hacker News' },
-  // Upstream digest is no longer updated. Keep this mapping for future recovery.
-  // 'linux-do':      { label: 'Linux.do Daily',        category: 'Community' },
+  'linux-do':      { label: 'Linux.do Daily',        category: 'Community' },
   'v2ex':          { label: 'V2EX Hot Topics',       category: 'V2EX' },
   'tldr-ai':       { label: 'TLDR AI Digest',        category: 'TLDR AI' },
   'openai':        { label: 'OpenAI Updates',        category: 'Official' },
@@ -1076,9 +1080,7 @@ export default {
       return (map[source.id] || source).category;
     },
     isDiscussion(item) {
-      // 上游日报停止更新，暂时停用：
-      // return item.source === 'Hacker News' || item.source === 'Linux.do';
-      return item.source === 'Hacker News';
+      return item.source === 'Hacker News' || item.source === 'Linux.do';
     },
     getOpenUrl(item) {
       if (item.source === 'Hacker News') {
@@ -1116,10 +1118,9 @@ export default {
       } else if (src === 'Hacker News') {
         if (meta.score != null)    tags.push({ label: '▲ ' + meta.score, type: 'stat' });
         if (meta.comments != null) tags.push({ label: '💬 ' + meta.comments + this.t('comments'), type: 'fork' });
-      // 上游日报停止更新，暂时停用；保留标签逻辑供未来恢复。
-      // } else if (src === 'Linux.do') {
-      //   if (meta.section_title) tags.push({ label: meta.section_title, type: 'category' });
-      //   if (meta.reply_count != null) tags.push({ label: '💬 ' + meta.reply_count + this.t('replies'), type: 'fork' });
+      } else if (src === 'Linux.do') {
+        if (meta.section_title) tags.push({ label: meta.section_title, type: 'category' });
+        if (meta.reply_count != null) tags.push({ label: '💬 ' + meta.reply_count + this.t('replies'), type: 'fork' });
       } else if (src === 'TLDR AI') {
         const cat = this.lang === 'en' ? item.category : TLDR_CATEGORY_MAP[item.category];
         if (cat) tags.push({ label: cat, type: 'category' });
