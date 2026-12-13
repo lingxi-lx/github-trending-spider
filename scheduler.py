@@ -52,7 +52,9 @@ def start_scheduler():
     """启动后台调度线程。"""
     global _scheduler_thread, _podcast_scheduler_thread
 
-    if not SPIDER_SCHEDULER_ENABLED and not PODCAST_ENABLED:
+    # 每日播客已停用，判断条件只看采集调度。恢复播客时用下一行替换当前条件：
+    # if not SPIDER_SCHEDULER_ENABLED and not PODCAST_ENABLED:
+    if not SPIDER_SCHEDULER_ENABLED:
         logger.info("内置调度已关闭")
         return
 
@@ -76,23 +78,26 @@ def start_scheduler():
                 _scheduler_thread.start()
                 logger.info("内置采集调度已启动: %s", SPIDER_SCHEDULE_TIMES)
 
-    if PODCAST_ENABLED:
-        if _podcast_scheduler_thread and _podcast_scheduler_thread.is_alive():
-            logger.info("每日播客调度已在运行")
-        else:
-            try:
-                podcast_schedule_times = parse_schedule_times(PODCAST_SCHEDULE_TIME)
-            except ValueError as e:
-                logger.error("每日播客调度配置无效: %s", e)
-            else:
-                _podcast_scheduler_thread = threading.Thread(
-                    target=_podcast_scheduler_loop,
-                    args=(podcast_schedule_times,),
-                    name="podcast-scheduler",
-                    daemon=True,
-                )
-                _podcast_scheduler_thread.start()
-                logger.info("每日播客调度已启动: %s", PODCAST_SCHEDULE_TIME)
+    # 每日播客已停用：代码层关闭，不再启动播客调度线程，PODCAST_ENABLED 环境变量不再生效。
+    # 播客生成、存储和 API 代码保留，恢复时取消下方注释即可。
+    logger.info("每日播客调度已停用（代码层关闭），忽略 PODCAST_ENABLED=%s", PODCAST_ENABLED)
+    # if PODCAST_ENABLED:
+    #     if _podcast_scheduler_thread and _podcast_scheduler_thread.is_alive():
+    #         logger.info("每日播客调度已在运行")
+    #     else:
+    #         try:
+    #             podcast_schedule_times = parse_schedule_times(PODCAST_SCHEDULE_TIME)
+    #         except ValueError as e:
+    #             logger.error("每日播客调度配置无效: %s", e)
+    #         else:
+    #             _podcast_scheduler_thread = threading.Thread(
+    #                 target=_podcast_scheduler_loop,
+    #                 args=(podcast_schedule_times,),
+    #                 name="podcast-scheduler",
+    #                 daemon=True,
+    #             )
+    #             _podcast_scheduler_thread.start()
+    #             logger.info("每日播客调度已启动: %s", PODCAST_SCHEDULE_TIME)
 
     if SPIDER_SCHEDULER_ENABLED and SPIDER_RUN_ON_STARTUP:
         trigger_spider_async("startup")
